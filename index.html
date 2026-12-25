@@ -56,11 +56,17 @@ function videoId(text) {
 
 function appLink(id, ua, touchPoints) {
   const web = 'https://www.youtube.com/watch?v=' + id;
-  if (/Android/i.test(ua)) return `intent://www.youtube.com/watch?v=${id}#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=${encodeURIComponent(web)};end`;
+  // No browser_fallback_url: without a tap, Android browsers would jump to the YouTube website instead of staying on the button.
+  if (/Android/i.test(ua) && /Instagram/i.test(ua)) return `intent://www.youtube.com/watch?v=${id}#Intent;scheme=https;package=com.google.android.youtube;end`;
+  // Brave fails on intent:// YouTube links, so other Android browsers get YouTube's own scheme.
+  if (/Android/i.test(ua)) return 'vnd.youtube:' + id;
   // iPads identify themselves as Macs, but only iPads have touch points
   if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)) return 'youtube://www.youtube.com/watch?v=' + id;
   return web;
 }
+
+// Android browsers refuse to open apps without a tap, and some show an error page instead of the button.
+const canAutoOpen = ua => !/Android/i.test(ua) || /Instagram/i.test(ua);
 
 const algorithm = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' };
 const toBytes = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
@@ -95,7 +101,7 @@ function openVideo() {
   $('web').href = 'https://www.youtube.com/watch?v=' + id;
   $('app').href = appLink(id, navigator.userAgent, navigator.maxTouchPoints);
   // Instagram may block this automatic attempt; the button is the backup.
-  location.href = $('app').href;
+  if (canAutoOpen(navigator.userAgent)) location.href = $('app').href;
 }
 
 function showNotice(text) {
