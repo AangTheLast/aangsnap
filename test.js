@@ -1,7 +1,7 @@
 // Run: node test.js
 const assert = require('assert');
 const html = require('fs').readFileSync(__dirname + '/index.html', 'utf8');
-const { videoId, appLink, canAutoOpen, sign, verify } = new Function(html.match(/<script>([\s\S]*?)<\/script>/)[1] + '; return { videoId, appLink, canAutoOpen, sign, verify };')();
+const { videoId, appLink, sign, verify } = new Function(html.match(/<script>([\s\S]*?)<\/script>/)[1] + '; return { videoId, appLink, sign, verify };')();
 
 const id = 'D459-NhTpe4';
 for (const url of [
@@ -16,7 +16,6 @@ assert(appLink(id, 'Macintosh', 5).startsWith('youtube://'));
 assert(appLink(id, 'Linux; Android 15 Instagram', 5).startsWith('intent://'));
 assert(!appLink(id, 'Linux; Android 15 Instagram', 5).includes('fallback'));
 assert.strictEqual(appLink(id, 'Linux; Android 15 Chrome', 5), 'vnd.youtube:' + id);
-assert(!canAutoOpen('Linux; Android 15 Chrome') && canAutoOpen('Linux; Android 15 Instagram') && canAutoOpen('iPhone Instagram'));
 assert(appLink(id, 'Macintosh', 0).startsWith('https://'));
 
 (async () => {

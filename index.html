@@ -66,9 +66,6 @@ function appLink(id, ua, touchPoints) {
   return web;
 }
 
-// Android browsers refuse to open apps without a tap, and some show an error page instead of the button.
-const canAutoOpen = ua => !/Android/i.test(ua) || /Instagram/i.test(ua);
-
 const algorithm = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' };
 const toBytes = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
 
@@ -101,10 +98,9 @@ function openVideo() {
   $('thumb').src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   $('web').href = 'https://www.youtube.com/watch?v=' + id;
   $('app').href = appLink(id, navigator.userAgent, navigator.maxTouchPoints);
-  // Instagram may block this automatic attempt; the button is the backup.
   $('hint').hidden = !/Android.*Instagram|Instagram.*Android/i.test(navigator.userAgent);
-  // The short wait lets the button appear first, in case Instagram ignores the attempt.
-  if (canAutoOpen(navigator.userAgent)) setTimeout(() => { location.href = $('app').href; }, 500);
+  // Do not delay this: Chrome refuses to open apps from a timer.
+  location.href = $('app').href;
 }
 
 function showNotice(text) {
