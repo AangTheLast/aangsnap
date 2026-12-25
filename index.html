@@ -38,6 +38,7 @@
 <main id="open" hidden>
   <img id="thumb" alt="">
   <a class="button" id="app">Open in YouTube</a>
+  <p id="hint" hidden>Not opening? Tap the ⋮ menu at the top, choose <strong>Open in browser</strong>, then tap the red button.</p>
   <a id="web">Watch in browser instead</a>
 </main>
 
@@ -57,7 +58,7 @@ function videoId(text) {
 function appLink(id, ua, touchPoints) {
   const web = 'https://www.youtube.com/watch?v=' + id;
   // No browser_fallback_url: without a tap, Android browsers would jump to the YouTube website instead of staying on the button.
-  if (/Android/i.test(ua) && /Instagram/i.test(ua)) return `intent://www.youtube.com/watch?v=${id}#Intent;scheme=https;package=com.google.android.youtube;end`;
+  if (/Android/i.test(ua) && /Instagram/i.test(ua)) return `intent://www.youtube.com/watch?v=${id}#Intent;scheme=https;package=com.google.android.youtube;action=android.intent.action.VIEW;end`;
   // Brave fails on intent:// YouTube links, so other Android browsers get YouTube's own scheme.
   if (/Android/i.test(ua)) return 'vnd.youtube:' + id;
   // iPads identify themselves as Macs, but only iPads have touch points
@@ -101,7 +102,9 @@ function openVideo() {
   $('web').href = 'https://www.youtube.com/watch?v=' + id;
   $('app').href = appLink(id, navigator.userAgent, navigator.maxTouchPoints);
   // Instagram may block this automatic attempt; the button is the backup.
-  if (canAutoOpen(navigator.userAgent)) location.href = $('app').href;
+  $('hint').hidden = !/Android.*Instagram|Instagram.*Android/i.test(navigator.userAgent);
+  // The short wait lets the button appear first, in case Instagram ignores the attempt.
+  if (canAutoOpen(navigator.userAgent)) setTimeout(() => { location.href = $('app').href; }, 500);
 }
 
 function showNotice(text) {
