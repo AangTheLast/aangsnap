@@ -61,28 +61,76 @@ function appLink(id, ua, touchPoints) {
   if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)) return 'youtube://www.youtube.com/watch?v=' + id;
   return web;
 }
-</script>
-<script>
-const $ = id => document.getElementById(id);
-const id = new URLSearchParams(location.search).get('v');
 
-if (/^[\w-]{11}$/.test(id)) {
+const algorithm = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' };
+const toBytes = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
+
+async function sign(id, privateKey) {
+  const key = await crypto.subtle.importKey('pkcs8', toBytes(privateKey), algorithm, false, ['sign']);
+  const signature = await crypto.subtle.sign(algorithm, key, new TextEncoder().encode(id));
+  return btoa(String.fromCharCode(...new Uint8Array(signature))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+
+async function verify(id, signature, publicKey) {
+  try {
+    const key = await crypto.subtle.importKey('spki', toBytes(publicKey), algorithm, false, ['verify']);
+    return await crypto.subtle.verify(algorithm, key, toBytes(signature), new TextEncoder().encode(id));
+  } catch { return false; }
+}
+</script>
+<main id="locked" hidden>
+  <h1 id="notice"></h1>
+</main>
+
+<script>
+// Safe to publish: it can check links but cannot create them. The private key must never be committed.
+const PUBLIC_KEY = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEpOb9U4_6hnovbFkgInl-05Idg4hOilwYJxwaDhCvI8Gyl6T1ptxCl5O-WDNKv4u4zFqULYIhxSgn2fiCQmWZUw';
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const id = params.get('v');
+
+function openVideo() {
   $('open').hidden = false;
   $('thumb').src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   $('web').href = 'https://www.youtube.com/watch?v=' + id;
   $('app').href = appLink(id, navigator.userAgent, navigator.maxTouchPoints);
   // Instagram may block this automatic attempt; the button is the backup.
   location.href = $('app').href;
-} else {
-  $('create').hidden = false;
 }
 
-$('form').addEventListener('submit', event => {
+function showNotice(text) {
+  $('notice').textContent = text;
+  $('locked').hidden = false;
+}
+
+async function isOwnerKey(key) {
+  try { return await verify('owner', await sign('owner', key), PUBLIC_KEY); } catch { return false; }
+}
+
+async function start() {
+  if (id !== null) {
+    if (/^[\w-]{11}$/.test(id) && await verify(id, params.get('s') || '', PUBLIC_KEY)) openVideo();
+    else showNotice('This link is not valid.');
+    return;
+  }
+  const newKey = new URLSearchParams(location.hash.slice(1)).get('key');
+  if (newKey) {
+    history.replaceState(null, '', location.pathname);
+    if (await isOwnerKey(newKey)) localStorage.setItem('aangsnap-key', newKey);
+  }
+  if (await isOwnerKey(localStorage.getItem('aangsnap-key') || '')) $('create').hidden = false;
+  else showNotice('This page is private.');
+}
+start();
+// Opening the key link while the page is already open only changes the hash.
+addEventListener('hashchange', () => location.reload());
+
+$('form').addEventListener('submit', async event => {
   event.preventDefault();
   const found = videoId($('url').value.trim());
   $('result').hidden = !found;
   $('message').textContent = found ? '' : 'That is not a YouTube video link. Copy it from YouTube’s Share button and try again.';
-  if (found) $('link').value = location.origin + location.pathname + '?v=' + found;
+  if (found) $('link').value = location.origin + location.pathname + '?v=' + found + '&s=' + await sign(found, localStorage.getItem('aangsnap-key'));
 });
 
 $('copy').addEventListener('click', async () => {
