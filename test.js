@@ -15,7 +15,7 @@ assert(appLink(id, 'iPhone Instagram', 5).startsWith('youtube://'));
 assert(appLink(id, 'Macintosh', 5).startsWith('youtube://'));
 assert(appLink(id, 'Linux; Android 15 Instagram', 5).startsWith('intent://'));
 assert(!appLink(id, 'Linux; Android 15 Instagram', 5).includes('fallback'));
-assert.strictEqual(appLink(id, 'Linux; Android 15 Chrome', 5), 'vnd.youtube:' + id);
+assert.strictEqual(appLink(id, 'Linux; Android 15 Chrome', 5), `intent:${id}#Intent;scheme=vnd.youtube;package=com.google.android.youtube;end`);
 assert(appLink(id, 'Macintosh', 0).startsWith('https://'));
 
 (async () => {
