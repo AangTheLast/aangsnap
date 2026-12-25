@@ -29,5 +29,8 @@ assert(appLink(id, 'Macintosh', 0).startsWith('https://'));
   assert(!await verify('aaaaaaaaaaa', signature, publicKey), 'signature reused for another video');
   assert(!await verify(id, await sign(id, stranger.privateKey.toString('base64url')), publicKey), 'stranger key');
   assert(!await verify(id, '', publicKey) && !await verify(id, '%%%', publicKey), 'missing or broken signature');
+  // A real shared link. If this fails, PUBLIC_KEY changed and every link already in a Story is broken.
+  const livePublicKey = html.match(/PUBLIC_KEY = '([^']+)'/)[1];
+  assert(await verify(id, 'AJwnqYAezQse73hHXEiGBaAiQirMzjomJCcB1Gv10rCYWDoBykctpUn6L4Fmha1h_U_rXS128El-Xe4Yu0_rlg', livePublicKey), 'old links stopped working');
   console.log('ok');
 })();
